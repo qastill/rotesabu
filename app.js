@@ -5,7 +5,7 @@ const f=(v,d=0)=>Number(v).toLocaleString('id-ID',{maximumFractionDigits:d,minim
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pc=(v,d=0)=>f(v*100,d)+'%';
 const HOUR=i=>String(i+1).padStart(2,'0')+'.00';
-const VIEWS=[['ringkasan','Ringkasan'],['insight','Insight'],['sistem','Sistem'],['beban','Langgam beban'],['simulator','Simulator PLTS + BESS'],['sld','SLD'],['sumber','Sumber data']];
+const DV=window.DASH.VIEWS;const VIEWS=[DV[0],['ringkasan','Ringkasan'],DV[1],['insight','Insight'],['sistem','Sistem'],['beban','Langgam'],['simulator','Simulator'],DV[2],['sld','SLD'],['sumber','Sumber']];
 const XLS=location.hostname.endsWith('claude.ai')?'https://github.com/qastill/rotesabu/raw/main/data/':'data/'; // Excel tidak bisa dihosting di artifact, ambil dari GitHub
 function ticks(mx,n=5){const raw=mx/n,p=10**Math.floor(Math.log10(raw||1)),st=[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=raw);const t=[];for(let v=0;v<=mx+1e-9;v+=st)t.push(v);return t}
 
@@ -59,7 +59,7 @@ const SLDS=[
 
 /* ---------- util ---------- */
 const sel={ndao:3,raijua:4,sld:0,sys:'rote',lg:'rote'};
-const SIM={k:'ndao',pv:300,bess:600,bkw:200,yld:4.8,dmin:50,sfc:.28};
+const SIM={k:'ndao',pv:300,bess:600,bkw:200,yld:4.8,dmin:50,sfc:.28,price:22800};
 function tipInit(wrap){const t=document.createElement('div');t.className='tip';wrap.appendChild(t);return t}
 function showTip(t,wrap,x,y,html){const r=wrap.getBoundingClientRect();t.innerHTML=html;t.style.left=(x-r.left)+'px';t.style.top=(y-r.top)+'px';t.classList.add('on')}
 function hideTip(t){t.classList.remove('on')}
@@ -148,9 +148,8 @@ function shapeChart(){const W=680,H=250,L=46,Rm=12,Tp=14,B=30,x=h=>L+h/23*(W-L-R
 /* ---------- views ---------- */
 function vRingkasan(){const pk4=R.peak+N.peak+S.peak+rjSep.peak,sewaShare=MX.sabu.share.sewa+MX.sabu.share.pv,hcAll=['rote','ndao','sabu','raijua','semau'].map(k=>A.simulate(A.SER[k],{pv:hc(k),bess:0}).re),reMax=Math.max(...hcAll);
  return `<section class="hero">
- <div class="card mapcard"><div class="map">${mapSvg()}
-  ${SYS.map(s=>`<button class="chip${s.out?' o':''}" style="left:${s.cx}%;top:${s.cy}%" data-go="sistem" data-sys="${s.k}"><b>${s.n}</b>puncak ${f(s.peak)} kW</button>`).join('')}
-  <span class="mlab" style="left:84%;top:16%">Kupang · asal kiriman BBM</span><span class="mlab i" style="left:42%;top:14%">Laut Sawu</span><span class="mlab" style="left:59%;top:61%">Ba'a</span><span class="mlab" style="left:16%;top:55%">Seba</span><span class="mlab" style="left:88%;top:89%">±50 km</span></div></div>
+ <div class="card mapcard"><div class="map">${window.DASH.mapSvg(true)}
+  ${SYS.map(s=>{const [cx,cy]=window.DASH.pct(s.k);return `<button class="chip${s.out?' o':''}" style="left:${cx}%;top:${cy}%" data-go="sistem" data-sys="${s.k}"><b>${s.n}</b>puncak ${f(s.peak)} kW</button>`}).join('')}</div></div>
  <div class="card lead"><span class="tag">Pre-FS PLTS + BESS · RFP 1772 & 1773 · Nov 2026 – Apr 2027</span>
   <h1>Empat sistem, satu laut, <span>satu arah: lebih sedikit solar</span></h1>
   <p class="small mute">Lingkup kontrak: RFP 1773 (Rote + Ndao) dan RFP 1772 (Sabu). Raijua dan Semau ditampilkan karena datanya tersedia, tetapi berada di luar lingkup RFP. <a href="#insight">Lihat insight</a>.</p>
@@ -290,7 +289,7 @@ function vBeban(){const k=sel.lg;
 const SIMK=[['rote','Rote'],['ndao','Ndao'],['sabu','Sabu'],['raijua','Raijua'],['semau','Semau']];
 const simPeak=k=>Math.max(...A.SER[k]);
 const simLim=k=>{const p=simPeak(k),r=v=>{const m=10**Math.floor(Math.log10(v));return Math.ceil(v/m)*m};return {pv:r(p*3),bess:r(p*8),bkw:r(p*1.2)}};
-function simPreset(k,c){const s=A.SCEN[k].find(x=>x[0]===c);SIM.clip=undefined;if(c==='now'){const b=A.BASE[k];Object.assign(SIM,{k,pv:b.pv,bess:0,bkw:0,clip:b.clip})}else if(s)Object.assign(SIM,{k,pv:s[2],bess:s[3],bkw:s[4]});SIM.sc=c}
+function simPreset(k,c){const s=A.SCEN[k].find(x=>x[0]===c);SIM.clip=undefined;if(k!==SIM.k||!SIM.fk){SIM.fk=1;SIM.sfc=Math.round(A.FUEL[k].sfc*100)/100;SIM.price=Math.round(A.FUEL[k].price/100)*100}if(c==='now'){const b=A.BASE[k];Object.assign(SIM,{k,pv:b.pv,bess:0,bkw:0,clip:b.clip})}else if(s)Object.assign(SIM,{k,pv:s[2],bess:s[3],bkw:s[4]});SIM.sc=c}
 function simRun(){const o={pv:SIM.pv,bess:SIM.bess,bkw:SIM.bkw,yld:SIM.yld,dmin:SIM.dmin/100,clip:SIM.clip};return {o,r:A.simulate(A.SER[SIM.k],o),base:A.simulate(A.SER[SIM.k],{...A.BASE[SIM.k],yld:SIM.yld,dmin:SIM.dmin/100})}}
 function simDay(prof){const W=680,H=280,L=56,R=12,Tp=14,B=30,bw=(W-L-R)/24,pos=p=>p.dsl+p.pv+p.dis,neg=p=>p.ch+p.curt,mxP=Math.max(...prof.map(p=>Math.max(pos(p),p.load)))*1.08,mxN=Math.max(...prof.map(neg),1),span=mxP+mxN,z=Tp+(H-Tp-B)*mxP/span,y=v=>z-v/span*(H-Tp-B),tk=ticks(mxP,4);
  const segs=[['dsl','Diesel','var(--mute)'],['pv','PLTS langsung','var(--s4)'],['dis','Baterai keluar','var(--s3)']],nsegs=[['ch','Mengisi baterai','var(--s1)'],['curt','Terbuang','var(--warn)']];
@@ -315,8 +314,8 @@ function simSens(){const k=SIM.k,lim=simLim(k),ser=A.SER[k],n=16,xs=Array.from({
  <line class="ax" x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}"/>
  ${xs.map((v,i)=>`<rect class="hit" x="${x(v)-(W-L-R)/n/2}" y="${Tp}" width="${(W-L-R)/n}" height="${H-Tp-B}" data-tip="<b>${f(v)} kWp</b><br>tanpa baterai ${pc(l0[i])}${l1?'<br>dengan '+f(SIM.bess)+' kWh '+pc(l1[i]):''}"/>`).join('')}</svg>
  <div class="legend"><span><i class="l" style="background:var(--s2)"></i>Tanpa baterai</span>${l1?`<span><i class="l" style="background:var(--s3)"></i>Dengan BESS ${f(SIM.bess)} kWh / ${f(SIM.bkw)} kW</span>`:''}<span><i style="background:var(--acc);border-radius:50%"></i>Pilihan sekarang</span><span class="mute">sumbu datar: kWp PLTS</span></div></div>`}
-function simOut(){const {r,base}=simRun(),k=SIM.k,sv=base.yr(base.dsl)-r.yr(r.dsl),kl=sv*SIM.sfc/1000,pk=simPeak(k);
- return `<div class="tiles">${T(pc(r.re),'',`porsi EBT (sekarang ${pc(base.re,1)})`)}${T(f(kl),'kL/th','BBM yang dihemat')}${T(f(kl*2.68),'t CO₂/th','emisi dihindari')}${T(pc(r.curtPct),'','energi PLTS terbuang')}${T(f(r.offH,1),'jam/hari','diesel bisa mati')}${T(f(r.dslMax),'kW',`diesel tertinggi yang tetap perlu (puncak ${f(pk)})`)}</div>
+function simOut(){const {r,base}=simRun(),k=SIM.k,sv=base.yr(base.dsl)-r.yr(r.dsl),kl=sv*SIM.sfc/1000,pk=simPeak(k),rp=kl*1000*SIM.price;
+ return `<div class="tiles">${T(pc(r.re),'',`porsi EBT (sekarang ${pc(base.re,1)})`)}${T('Rp '+f(rp/1e9,rp<1e10?2:1),'M/th',`BBM dihemat (Rp ${f(SIM.price)}/L, ${A.FUEL[k].src})`)}${T(f(kl),'kL/th','BBM yang dihemat')}${T(f(kl*2.68),'t CO₂/th','emisi dihindari')}${T(pc(r.curtPct),'','energi PLTS terbuang')}${T(f(r.offH,1),'jam/hari','diesel bisa mati')}${T(f(r.dslMax),'kW',`diesel tertinggi yang tetap perlu (puncak ${f(pk)})`)}</div>
  <div class="grid"><div class="card"><h3>Hari rata-rata dengan skenario ini</h3>${simDay(r.prof)}</div><div class="card"><h3>Porsi EBT vs ukuran PLTS</h3><p class="small mute" style="margin:4px 0 8px">Garis jingga mendatar setelah kapasitas serap: tambahan panel hanya terbuang tanpa baterai.</p>${simSens()}</div></div>
  <p class="note" style="margin-top:12px">Energi tahunan = hasil ${f(r.days)} hari data × 365/${f(r.days)}. Diesel tahunan sekarang ±${f(base.yr(base.dsl)/1e6,2)} GWh; dengan skenario ±${f(r.yr(r.dsl)/1e6,2)} GWh. PLTS menghasilkan ±${f(r.yr(r.pv)/1e6,2)} GWh/th, ${pc(1-r.curtPct)} terpakai.</p>`}
 function vSim(){const k=SIM.k,lim=simLim(k),st=v=>{const m=10**Math.floor(Math.log10(v/100));return m};
@@ -326,8 +325,8 @@ function vSim(){const k=SIM.k,lim=simLim(k),st=v=>{const m=10**Math.floor(Math.l
  <div class="simgrid"><div class="card simctl"><h3>Skenario</h3>
   <div class="presets"><button class="btn${SIM.sc==='now'?' pri':''}" data-sc="now">Sekarang</button>${A.SCEN[k].map(([c,n])=>`<button class="btn${SIM.sc===c?' pri':''}" data-sc="${c}" title="${n}">${c}</button>`).join('')}</div>
   ${rng('pv','PLTS',lim.pv,'kWp',st(lim.pv))}${rng('bess','Baterai, kapasitas',lim.bess,'kWh',st(lim.bess))}${rng('bkw','Baterai, daya',lim.bkw,'kW',st(lim.bkw))}
-  <details open><summary>Asumsi</summary><div style="margin-top:8px">${rng('yld','Produksi PLTS',7,'kWh/kWp/hari',.1)}${rng('dmin','Beban minimum diesel saat menyala',80,'% beban',5)}${rng('sfc','Konsumsi BBM',.4,'L/kWh',.01)}</div>
-  <p class="small mute">Bawaan: 4,8 kWh/kWp/hari (PLTS Eilode tercatat ${f(A.PV.sabu.yld,1)} di Oktober, bulan paling cerah) · 50% (Eilode sudah mencapai ${pc(A.PV.sabu.mxShare)} beban sesaat) · 0,28 L/kWh · baterai 90% bolak-balik, SOC minimum 10%. Bentuk kurva surya dari PLTS Eilode Okt 2026.</p></details></div>
+  <details open><summary>Asumsi</summary><div style="margin-top:8px">${rng('yld','Produksi PLTS',7,'kWh/kWp/hari',.1)}${rng('dmin','Beban minimum diesel saat menyala',80,'% beban',5)}${rng('sfc','Konsumsi BBM',.4,'L/kWh',.01)}${rng('price','Harga BBM terkirim',35000,'Rp/L',100)}</div>
+  <p class="small mute">Bawaan: 4,8 kWh/kWp/hari (PLTS Eilode tercatat ${f(A.PV.sabu.yld,1)} di Oktober, bulan paling cerah) · 50% (Eilode sudah mencapai ${pc(A.PV.sabu.mxShare)} beban sesaat) · SFC dan harga BBM dari data pengusahaan Okt 2026 (Ndao & Semau: asumsi) · baterai 90% bolak-balik, SOC minimum 10%. Bentuk kurva surya dari PLTS Eilode Okt 2026.</p></details></div>
  <div id="simout">${simOut()}</div></div></section>`}
 
 /* ---------- insight ---------- */
@@ -435,12 +434,16 @@ function sldInit(){const fr=$('#frame'),img=$('#sldimg');if(!fr)return;let k=1,t
 
 /* ---------- sumber ---------- */
 function vSumber(){const F=[
- ['xls','Neraca-Daya-Rote-Sep-2026.xlsx','Neraca daya & langgam beban sistem Rote','2 lembar: LF Rote (per jam, 30 hari) · neraca daya harian PLTD Ba\'a + sewa BGP · Sep 2026 · 266 kB','baru'],
- ['xls','Langgam-Beban-Okt-2026-Seba-Raijua-Semau.xlsx','Langgam beban per unit PLTD Seba, Raijua, Semau','3 lembar, per unit per jam, 31 hari · Okt 2026 · 515 kB','baru'],
+ ['xls','Pengusahaan-Jan-Okt-2026.xlsx','PivotTable Pengusahaan Rote, Sabu, Raijua','Per unit per bulan Jan–Okt 2026: produksi kWh, SFC, harga BBM, ongkos angkut, pemakaian BBM, BPP · 706 kB','baru'],
+ ['pdf','Laporan-Pendahuluan-RFP1773-Rote-Ndao.pdf','Laporan Pendahuluan RFP 1773 · Rote Ndao','Luaran 1, CV Trafohaus Service untuk IESR · 25 Nov 2026 · 40 halaman · 2,1 MB','baru'],
+ ['pdf','Laporan-Pendahuluan-RFP1772-Sabu.pdf','Laporan Pendahuluan RFP 1772 · Sabu','Luaran 1 · 25 Nov 2026 · 35 halaman · 1,7 MB','baru'],
+ ['doc','Workflow-pFS-Hybrid.docx','Alur kerja studi hibrida PLTS–BESS–diesel','6 tahap, 15 butir permintaan data, 5 luaran · DOCX 20 kB · versi presentasi (PPTX) ada di root repositori','baru'],
+ ['xls','Neraca-Daya-Rote-Sep-2026.xlsx','Neraca daya & langgam beban sistem Rote','2 lembar: LF Rote (per jam, 30 hari) · neraca daya harian PLTD Ba\'a + sewa BGP · Sep 2026 · 266 kB'],
+ ['xls','Langgam-Beban-Okt-2026-Seba-Raijua-Semau.xlsx','Langgam beban per unit PLTD Seba, Raijua, Semau','3 lembar, per unit per jam, 31 hari · Okt 2026 · 515 kB'],
  ['pdf','SLD-Rote-Ndao-Jun-2026.pdf','Single Line ULP Rote Ndao','1 halaman · Visio · 12 Jun 2026 · 1,3 MB'],['pdf','SLD-Sabu-Raijua-Okt-2026.pdf','Single Line Diagram Sistem Sabu dan Raijua','2 halaman · Okt 2026 · 155 kB'],
  ['xls','Langgam-Beban-Ndao-2026.xlsx','Langgam beban PLTD Ndao','10 lembar (Jan–Okt 2026), beban per jam per tanggal · 59 kB'],['xls','Langgam-Beban-Raijua-2026.xlsx','Rekapitulasi beban puncak PLTD Raijua','6 lembar (Mei–Okt 2026), per unit pada hari tertinggi · 230 kB'],['xls','Data-Mesin-Ndao-Raijua-Seba.xlsx','Data mesin PLTD Ndao, Raijua dan Seba','3 lembar: merk, tipe, no. seri, DT/DMN/DMP · 12 kB']];
- return `<div class="grid g2"><div class="card"><h2>Berkas sumber</h2><p class="mute small" style="margin:4px 0 12px">Semua berkas asli dari PLN tersedia untuk diunduh. Nama berkas dirapikan, isi tidak diubah. Ekstraksi ke portal dilakukan oleh <code>tools/ekstrak_data_baru.py</code> di repositori.</p>
- <div class="files">${F.map(([t,fn,a,b,nw])=>`<a class="file" href="${t==='xls'?XLS:'data/'}${fn}" download style="text-decoration:none;color:inherit"><i class="${t}">${t.toUpperCase()}</i><span class="t"><b>${a}${nw?' <span class="tag sun">baru</span>':''}</b><span>${b}</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M6 11l6 6 6-6M4 21h16"/></svg></a>`).join('')}</div></div>
+ return `<div class="grid g2"><div class="card"><h2>Berkas sumber</h2><p class="mute small" style="margin:4px 0 12px">Semua berkas asli dari PLN tersedia untuk diunduh. Nama berkas dirapikan, isi tidak diubah. Ekstraksi ke portal dilakukan oleh <code>tools/ekstrak_data_baru.py</code> dan <code>tools/ekstrak_pengusahaan.py</code>; peta dari <code>tools/peta.py</code>.</p>
+ <div class="files">${F.map(([t,fn,a,b,nw])=>`<a class="file" href="${t!=='pdf'?XLS:'data/'}${fn}" download style="text-decoration:none;color:inherit"><i class="${t}">${t.toUpperCase()}</i><span class="t"><b>${a}${nw?' <span class="tag sun">baru</span>':''}</b><span>${b}</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M6 11l6 6 6-6M4 21h16"/></svg></a>`).join('')}</div></div>
  <div class="grid" style="align-content:start"><div class="card"><h3>Catatan kualitas data</h3><ul class="clean" style="margin-top:8px">
   <li><b>Rote, LF Sep 2026:</b> tiga jam turun ke 2.412, 2.790 dan 3.386 kW (tgl 16, 2, 13) dibaca sebagai gangguan. Baris DT berisi salah ketik (23, 5.304, 5.433) dan diabaikan; kolom 31 kosong karena September 30 hari.</li>
   <li><b>Rote, neraca daya:</b> "unit terbesar" tertulis 800 kW, padahal unit Cummins Ba'a 1.000 kW. Lembar ini juga memuat blok PLTD Seba "Maret" yang kosong dan sejumlah angka lepas di kolom E dan AM; keduanya diabaikan.</li>
@@ -451,13 +454,14 @@ function vSumber(){const F=[
   <li><b>Ndao:</b> banyak sel bernilai 0 pada siang hari menunjukkan padam atau tidak dicatat. Rata-rata dihitung tanpa sel 0; simulator mengisi jam padam dengan rata-rata jam bulan itu.</li>
   <li><b>Raijua, rekap Mei:</b> tanggal tertulis "11 Juni 2026" padahal judul lembar Mei. Kolom JUMLAH kadang tidak sama dengan penjumlahan unit; angka JUMLAH yang dipakai.</li>
   <li><b>Daya mampu Ndao:</b> SLD menulis 310 kW, data mesin menjumlah DMP 280 kW. Portal memakai 280 kW.</li>
+  <li><b>Pengusahaan Jan–Okt 2026:</b> BPP hanya biaya BBM (SFC × harga + angkut); liter BBM = SFC × produksi, bukan catatan penerimaan. Nama pembangkit ditulis dua kali (dengan/tanpa spasi) untuk bulan berbeda dan digabung. PLTS SPI Sabu tercatat 0 pada April–Mei. Ndao dan Semau tidak ada di berkas ini.</li>
   <li><b>Hitungan gardu/trafo:</b> dihitung otomatis dari label teks SLD; selisih beberapa unit terhadap daftar resmi PLN mungkin terjadi.</li></ul></div>
- <div class="card"><h3>Data yang masih ditunggu</h3><ul class="clean" style="margin-top:8px"><li>Kontrak sewa PLTD BGP (Rote) dan hybrid SPI (Sabu): kapasitas, tarif, masa berlaku</li><li>Langgam beban 12 bulan sistem Rote dan Sabu, dan per penyulang</li><li>Rincian unit dan BBM PLTD sewa BGP</li><li>Konsumsi BBM bulanan tiap PLTD</li><li>Produksi dan curtailment PLTS Eilode, Usulandu, Landuthi, Raerobo, Raijua, Semau</li><li>Penyebab pembatasan 100 kW PLTS Semau dan catatan padam Raijua</li><li>Data pelanggan dan penjualan kWh per sistem</li></ul></div>
+ <div class="card"><h3>Data yang masih ditunggu</h3><ul class="clean" style="margin-top:8px"><li>Kontrak sewa PLTD BGP (Rote) dan hybrid SPI (Sabu): kapasitas, tarif, masa berlaku</li><li>Langgam beban 12 bulan sistem Rote dan Sabu, dan per penyulang</li><li>Rincian unit PLTD sewa BGP (pengusahaan mencatat satu blok 9.000 kW)</li><li>Catatan penerimaan BBM aktual (pengusahaan menghitung BBM dari SFC standar)</li><li>Data pengusahaan Ndao dan Semau</li><li>Produksi dan curtailment PLTS Eilode, Usulandu, Landuthi, Raerobo, Raijua, Semau</li><li>Penyebab pembatasan 100 kW PLTS Semau dan catatan padam Raijua</li><li>Data pelanggan dan penjualan kWh per sistem</li></ul></div>
  <div class="card"><h3>Istilah</h3><dl class="facts" style="margin-top:8px"><dt>DT</dt><dd>Daya terpasang (nameplate)</dd><dt>DMN</dt><dd>Daya mampu netto setelah derating</dd><dt>DMP</dt><dd>Daya mampu pasok yang bisa diandalkan</dd><dt>N-1</dt><dd>Daya mampu saat mesin terbesar lepas</dd><dt>N-2</dt><dd>Status neraca: cadangan cukup untuk dua unit terbesar lepas</dd><dt>Faktor beban</dt><dd>Beban rata-rata dibagi beban puncak</dd><dt>Kapasitas serap</dt><dd>kWp PLTS terbesar tanpa baterai dengan energi terbuang ≤ 5%</dd><dt>FCO / LBS / REC</dt><dd>Fuse cut out, load break switch, recloser</dd><dt>GH</dt><dd>Gardu hubung</dd></dl></div></div></div>`}
 
 /* ---------- router & events ---------- */
-const VF={ringkasan:vRingkasan,insight:vInsight,sistem:vSistem,beban:vBeban,simulator:vSim,sld:vSld,sumber:vSumber};
-function route(){const v=location.hash.slice(1).split('?')[0];return VIEWS.some(x=>x[0]===v)?v:'ringkasan'}
+const VF={...window.DASH.VF,ringkasan:vRingkasan,insight:vInsight,sistem:vSistem,beban:vBeban,simulator:vSim,sld:vSld,sumber:vSumber};
+function route(){const v=location.hash.slice(1).split('?')[0];return VIEWS.some(x=>x[0]===v)?v:VIEWS[0][0]}
 function bindCharts(root){root.querySelectorAll('.chart').forEach(ch=>{const t=tipInit(ch);
  ch.addEventListener('pointermove',e=>{const h=e.target.closest('[data-tip]');if(h){showTip(t,ch,e.clientX,e.clientY,h.dataset.tip)}else if(!e.target.closest('[data-curve-hit]'))hideTip(t)});
  ch.addEventListener('pointerleave',()=>{hideTip(t);const c=ch.querySelector('.cross');if(c)c.style.display='none'});
@@ -466,8 +470,9 @@ function bindCharts(root){root.querySelectorAll('.chart').forEach(ch=>{const t=t
    cross.style.display='';cross.querySelector('line').setAttribute('x1',x);cross.querySelector('line').setAttribute('x2',x);cross.querySelector('circle').setAttribute('cx',x);cross.querySelector('circle').setAttribute('cy',y);
    const sr=svg.getBoundingClientRect(),px=sr.left+x/W*sr.width,py=sr.top+y/H*sr.height;showTip(t,ch,px,py,`<b>${HOUR(h)}</b><br>rata-rata ${f(s.avg[h])} kW<br>min ${f(s.mn[h])} · maks ${f(s.mx[h])} kW`)})}})}
 function render(keep){const v=route();$('#nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}"${k===v?' aria-current="page"':''}>${l}</a>`).join('')+'<a href="infografis.html">Infografis</a>';
- const y=scrollY,app=$('#app');for(const k in CURV)delete CURV[k];app.innerHTML=`<div class="view on">${VF[v]()}</div>`;document.title=(v==='ringkasan'?'':VIEWS.find(x=>x[0]===v)[1]+' · ')+'Data Sistem Rote Ndao & Sabu Raijua';
- bindCharts(app);sldInit();window.scrollTo({top:keep?y:0})}
+ const y=scrollY,app=$('#app');for(const k in CURV)delete CURV[k];app.innerHTML=`<div class="view on">${VF[v]()}</div>`;document.title=(v===VIEWS[0][0]?'':VIEWS.find(x=>x[0]===v)[1]+' · ')+'Data Sistem Rote Ndao & Sabu Raijua';
+ bindCharts(app);sldInit();window.DASH.after(v,app);window.scrollTo({top:keep?y:0})}
+window.bindChartsExt=bindCharts;window.DASH.rerender=()=>render(1);
 function simUpdate(){const o=$('#simout');if(!o)return;o.innerHTML=simOut();bindCharts(o);
  document.querySelectorAll('[data-sim]').forEach(i=>{const k=i.dataset.sim;if(+i.value!==SIM[k])i.value=SIM[k];const out=$('#o-'+k);if(out)out.textContent=out.textContent.replace(/^[\d.,]+/,f(SIM[k],k==='yld'||k==='sfc'?2:0))});
  document.querySelectorAll('.presets [data-sc]').forEach(b=>b.classList.toggle('pri',b.dataset.sc===SIM.sc))}
