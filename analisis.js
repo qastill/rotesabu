@@ -54,17 +54,17 @@ const SER={};['rote','ndao','sabu','raijua','semau'].forEach(k=>SER[k]=series(k)
 
 /* ---------- simulator jam-per-jam: PLTS + BESS + diesel ----------
  o.pv kWp, o.yld kWh/kWp/hari, o.bess kWh, o.bkw kW, o.dmin = beban minimum diesel saat menyala (fraksi beban),
- o.eff efisiensi bolak-balik, o.smin SOC minimum, o.clip batas keluaran PLTS (kW) bila ada. Tanpa BESS diesel selalu menyala (pembentuk jaringan).
+ o.dkw = beban minimum diesel absolut (kW) sebagai ganti o.dmin, o.gf=false: baterai tidak grid-forming (diesel selalu menyala), o.eff efisiensi bolak-balik, o.smin SOC minimum, o.clip batas keluaran PLTS (kW) bila ada. Tanpa BESS diesel selalu menyala (pembentuk jaringan).
  Dengan BESS grid-forming diesel boleh mati bila baterai sanggup memikul seluruh sisa beban jam itu. */
-function simulate(load,o){const ef=Math.sqrt(o.eff??.9),smin=o.smin??.1,dmin=o.dmin??.5,B=o.bess||0,BK=B?(o.bkw||B/3):0,yl=o.yld??4.8;
+function simulate(load,o){const ef=Math.sqrt(o.eff??.9),smin=o.smin??.1,dmin=o.dmin??.5,fl=L=>o.dkw!=null?Math.min(o.dkw,L):dmin*L,B=o.bess||0,BK=B?(o.bkw||B/3):0,yl=o.yld??4.8;
  let soc=B*.5,T={load:0,pv:0,used:0,curt:0,dsl:0,dis:0,ch:0,off:0,n:load.length,dslMax:0};const prof=Array.from({length:24},()=>({dsl:0,pv:0,dis:0,ch:0,curt:0,load:0}));
  for(let i=0;i<load.length;i++){const h=i%24,L=load[i],P=Math.min(o.pv*yl*SHAPE[h],o.clip??Infinity);let D=0,use=0,dis=0,ch=0,curt=0;
-  if(!B){D=Math.max(L-P,dmin*L);use=L-D;curt=P-use}
+  if(!B){D=Math.max(L-P,fl(L));use=L-D;curt=P-use}
   else{const net=L-P;
-   if(net<=0){use=L;const s=-net;ch=Math.min(s,BK,(B-soc)/ef);soc+=ch*ef;curt=s-ch}
+   if(net<=0||(o.gf===false&&P>=L-fl(L))){D=o.gf===false?fl(L):0;use=L-D;const s=P-use;ch=Math.min(s,BK,(B-soc)/ef);soc+=ch*ef;curt=s-ch}
    else{const avail=Math.min(BK,Math.max(0,(soc-B*smin)*ef));
-    if(avail>=net){dis=net;soc-=dis/ef;use=P}
-    else{D=Math.max(dmin*L,net-avail);dis=Math.max(0,net-D);soc-=dis/ef;use=L-D-dis;const ex=P-use;ch=Math.min(ex,BK,(B-soc)/ef);soc+=ch*ef;curt=ex-ch}}}
+    if(avail>=net&&o.gf!==false){dis=net;soc-=dis/ef;use=P}
+    else{D=Math.max(fl(L),net-avail);dis=Math.max(0,net-D);soc-=dis/ef;use=L-D-dis;const ex=P-use;ch=Math.min(ex,BK,(B-soc)/ef);soc+=ch*ef;curt=ex-ch}}}
   if(D===0)T.off++;T.load+=L;T.pv+=P;T.used+=use;T.curt+=curt;T.dsl+=D;T.dis+=dis;T.ch+=ch;T.dslMax=Math.max(T.dslMax,D);
   const p=prof[h];p.dsl+=D;p.pv+=use;p.dis+=dis;p.ch+=ch;p.curt+=curt;p.load+=L}
  const days=load.length/24;prof.forEach(p=>{for(const k in p)p[k]/=days});
@@ -83,5 +83,29 @@ const SCEN={
  raijua:[['S1','Baterai dulu',150,300,150],['S2','Menengah',400,600,250],['S3','Porsi tinggi',1000,3000,400]],
  semau:[['S1','Buka batas 100 kW',450,0,0],['S2','Menengah',1200,2500,700],['S3','Porsi tinggi',2500,7000,1000]]};
 
-window.AN={BASE,hosting,SUS,stats,LG,lgStats,ndStats,ndAll,MIX,PV,PVK,SHAPE,SER,simulate,SCEN,series};
+/* ---------- pengusahaan Jan–Okt 2026: produksi, BBM, biaya ----------
+ BPP di data ini = biaya BBM per kWh = SFC × (harga dasar + ongkos angkut); belum termasuk biaya kapasitas sewa,
+ O&M dan modal. BBM (liter) = SFC × produksi, jadi angka liter adalah hitungan, bukan hasil meter. */
+const PG=D.pengusahaan,HARI=[31,28,31,30,31,30,31,31,30,31],HN=HARI.reduce((a,b)=>a+b,0),CO2=2.68;
+function eko(k){const U=PG[k].units,n=10,mon=[];
+ for(let i=0;i<n;i++){const m={i,days:HARI[i],prod:0,g:{pln:0,sewa:0,pv:0},bbm:0,cost:0,pw:0,pe:0,hw:0,aw:0};
+  for(const u of U){const p=u.prod[i]||0;m.prod+=p;m.g[u.g]+=p;if(u.g==='pv')continue;m.bbm+=u.bbm[i]||0;m.cost+=(u.bpp[i]||0)*p;
+   if(p>0&&u.harga[i]){m.pw+=((u.harga[i]||0)+(u.angkut[i]||0))*p;m.hw+=u.harga[i]*p;m.aw+=(u.angkut[i]||0)*p;m.pe+=p}}
+  const dsl=m.g.pln+m.g.sewa;Object.assign(m,{dsl,perDay:m.prod/HARI[i],bpp:dsl?m.cost/dsl:0,sfc:dsl?m.bbm/dsl:0,price:m.pe?m.pw/m.pe:0,harga:m.pe?m.hw/m.pe:0,angkut:m.pe?m.aw/m.pe:0,
+   share:{pln:m.g.pln/m.prod,sewa:m.g.sewa/m.prod,pv:m.g.pv/m.prod}});mon.push(m)}
+ const sum=a=>mon.reduce((s,m)=>s+m[a],0),T={prod:sum('prod'),bbm:sum('bbm'),cost:sum('cost'),dsl:sum('dsl'),pv:mon.reduce((s,m)=>s+m.g.pv,0),sewa:mon.reduce((s,m)=>s+m.g.sewa,0),pln:mon.reduce((s,m)=>s+m.g.pln,0)};
+ const ann=x=>x*365/HN,last=mon[n-1],first=mon[0];
+ // tren: regresi linier produksi per hari terhadap bulan
+ const xs=mon.map((_,i)=>i),ys=mon.map(m=>m.perDay),xm=4.5,ym=ys.reduce((a,b)=>a+b,0)/n,sl=xs.reduce((a,x,i)=>a+(x-xm)*(ys[i]-ym),0)/xs.reduce((a,x)=>a+(x-xm)**2,0);
+ const units=U.map(u=>{const p=u.prod.reduce((a,b)=>a+(b||0),0),b=u.bbm.reduce((a,v)=>a+(v||0),0),c=u.prod.reduce((a,v,i)=>a+(v||0)*(u.bpp[i]||0),0),mo=u.prod.filter(v=>v>0).length,dmp=Math.max(0,...u.dmp.filter(v=>v!=null));
+  return {...u,p,b,c,mo,dmpMax:dmp,sfcAvg:p&&u.g!=='pv'?b/p:0,cf:dmp?p/(dmp*24*HN):0}});
+ return {k,mon,T,units,last,first,ann:{prod:ann(T.prod),bbm:ann(T.bbm),cost:ann(T.cost),co2:ann(T.bbm)*CO2/1000},run:{prod:last.prod*365/last.days,bbm:last.bbm*365/last.days,cost:last.cost*365/last.days},
+  growth:last.perDay/first.perDay-1,trend:sl*12/ym,priceUp:last.price/first.price-1,share:{pln:T.pln/T.prod,sewa:T.sewa/T.prod,pv:T.pv/T.prod}}}
+const EKO={rote:eko('rote'),sabu:eko('sabu'),raijua:eko('raijua')};
+/* asumsi untuk sistem tanpa data pengusahaan: Ndao (ULP Rote Ndao) dan Semau memakai harga BBM Rote Okt 2026
+   ditambah ongkos angkut seperti Raijua, SFC 0,30 L/kWh (Laporan Pendahuluan, tabel asumsi utama) */
+const FUEL={};for(const k of ['rote','ndao','sabu','raijua','semau']){const e=EKO[k];
+ FUEL[k]=e?{price:e.last.price,sfc:e.last.sfc,src:'Pengusahaan Okt 2026'}:{price:EKO.rote.last.harga+EKO.raijua.last.angkut,sfc:.30,src:'asumsi: harga dasar Rote + angkut Raijua, SFC 0,30'}}
+
+window.AN={BASE,hosting,SUS,stats,LG,lgStats,ndStats,ndAll,MIX,PV,PVK,SHAPE,SER,simulate,SCEN,series,EKO,FUEL,HARI,CO2};
 })();
