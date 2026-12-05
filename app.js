@@ -5,7 +5,7 @@ const f=(v,d=0)=>Number(v).toLocaleString('id-ID',{maximumFractionDigits:d,minim
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pc=(v,d=0)=>f(v*100,d)+'%';
 const HOUR=i=>String(i+1).padStart(2,'0')+'.00';
-const DV=window.DASH.VIEWS;const VIEWS=[DV[0],['ringkasan','Ringkasan'],DV[1],['insight','Insight'],['sistem','Sistem'],['beban','Langgam'],['simulator','Simulator'],DV[2],['sld','SLD'],['sumber','Sumber']];
+const DV=window.DASH.VIEWS;const VIEWS=[DV[0],['ringkasan','Ringkasan'],DV[1],...DV.slice(3),['insight','Insight'],['sistem','Sistem'],['beban','Langgam'],['simulator','Simulator'],DV[2],['sld','SLD'],['sumber','Sumber']];
 const XLS=location.hostname.endsWith('claude.ai')?'https://github.com/qastill/rotesabu/raw/main/data/':'data/'; // Excel tidak bisa dihosting di artifact, ambil dari GitHub
 function ticks(mx,n=5){const raw=mx/n,p=10**Math.floor(Math.log10(raw||1)),st=[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=raw);const t=[];for(let v=0;v<=mx+1e-9;v+=st)t.push(v);return t}
 
@@ -434,10 +434,11 @@ function sldInit(){const fr=$('#frame'),img=$('#sldimg');if(!fr)return;let k=1,t
 
 /* ---------- sumber ---------- */
 function vSumber(){const F=[
- ['xls','Pengusahaan-Jan-Okt-2026.xlsx','PivotTable Pengusahaan Rote, Sabu, Raijua','Per unit per bulan Jan–Okt 2026: produksi kWh, SFC, harga BBM, ongkos angkut, pemakaian BBM, BPP · 706 kB','baru'],
- ['pdf','Laporan-Pendahuluan-RFP1773-Rote-Ndao.pdf','Laporan Pendahuluan RFP 1773 · Rote Ndao','Luaran 1, CV Trafohaus Service untuk IESR · 25 Nov 2026 · 40 halaman · 2,1 MB','baru'],
- ['pdf','Laporan-Pendahuluan-RFP1772-Sabu.pdf','Laporan Pendahuluan RFP 1772 · Sabu','Luaran 1 · 25 Nov 2026 · 35 halaman · 1,7 MB','baru'],
- ['doc','Workflow-pFS-Hybrid.docx','Alur kerja studi hibrida PLTS–BESS–diesel','6 tahap, 15 butir permintaan data, 5 luaran · DOCX 20 kB · versi presentasi (PPTX) ada di root repositori','baru'],
+ ['xls','Penjualan-Pelanggan-2025-2026.xlsx','Penjualan dan penambahan pelanggan ULP Rote Ndao & Sabu Raijua','GWh terjual, pelanggan baru dan total pelanggan per bulan, Jan 2025 – Okt 2026 · 13 kB','baru'],
+ ['xls','Pengusahaan-Jan-Okt-2026.xlsx','PivotTable Pengusahaan Rote, Sabu, Raijua','Per unit per bulan Jan–Okt 2026: produksi kWh, SFC, harga BBM, ongkos angkut, pemakaian BBM, BPP · 706 kB',''],
+ ['pdf','Laporan-Pendahuluan-RFP1773-Rote-Ndao.pdf','Laporan Pendahuluan RFP 1773 · Rote Ndao','Luaran 1, CV Trafohaus Service untuk IESR · 25 Nov 2026 · 40 halaman · 2,1 MB',''],
+ ['pdf','Laporan-Pendahuluan-RFP1772-Sabu.pdf','Laporan Pendahuluan RFP 1772 · Sabu','Luaran 1 · 25 Nov 2026 · 35 halaman · 1,7 MB',''],
+ ['doc','Workflow-pFS-Hybrid.docx','Alur kerja studi hibrida PLTS–BESS–diesel','6 tahap, 15 butir permintaan data, 5 luaran · DOCX 20 kB · versi presentasi (PPTX) ada di root repositori',''],
  ['xls','Neraca-Daya-Rote-Sep-2026.xlsx','Neraca daya & langgam beban sistem Rote','2 lembar: LF Rote (per jam, 30 hari) · neraca daya harian PLTD Ba\'a + sewa BGP · Sep 2026 · 266 kB'],
  ['xls','Langgam-Beban-Okt-2026-Seba-Raijua-Semau.xlsx','Langgam beban per unit PLTD Seba, Raijua, Semau','3 lembar, per unit per jam, 31 hari · Okt 2026 · 515 kB'],
  ['pdf','SLD-Rote-Ndao-Jun-2026.pdf','Single Line ULP Rote Ndao','1 halaman · Visio · 12 Jun 2026 · 1,3 MB'],['pdf','SLD-Sabu-Raijua-Okt-2026.pdf','Single Line Diagram Sistem Sabu dan Raijua','2 halaman · Okt 2026 · 155 kB'],

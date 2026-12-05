@@ -124,6 +124,7 @@ function islPanel(k){const s=IK[k],e=E[k],R=LS.rote,S=LS.sabu,fu=A.FUEL[k];
   semau:[`PLTS ${A.PVK.semau} kW tercatat rata di ${f(A.PV.semau.top)} kW selama ${A.PV.semau.topN} jam pada Oktober: ada pembatasan keluaran.`,
    `Membuka batas itu lebih murah daripada membangun PLTS baru. Ruang PLTS tanpa baterai ±${f(hc('semau'))} kWp.`,
    `Di luar lingkup RFP. Biaya BBM ±Rp ${rpS(s.cost)}/th adalah perkiraan.`]}[k];
+ const PJ=window.PJ;if(PJ&&PJ[k]){const q=PJ[k];B.splice(1,0,`Penjualan ${q.n} Okt 2026 ${q.okt>=0?'+':''}${pc(q.okt)} dari Okt 2025; tiap kWh terjual memakan BBM <b>Rp ${f(q.fpk[9])}</b>, ${f(q.fpk[9]/PJ.tarif,1)}× tarif acuan. ${pc(q.loss,1)} produksi hilang sebagai susut + pemakaian sendiri.`);if(k==='rote')B.push(`Cadangan daya hanya ${f(q.dmp-q.peak)} kW: dengan pertumbuhan ${pc(q.yoy,1)}/th puncak melewati daya mampu dalam ±${f(PJ.yrsTo(q.peak,q.dmp,q.yoy),1)} tahun.`)}
  const sk={rote:'S2',ndao:'S3',sabu:'S2',raijua:'S1',semau:'S1'}[k];
  return `<div class="ip-h"><div><span class="tag${s.scope.startsWith('Di')?' w':''}">${s.scope}</span><h3>${s.n}</h3><p class="small mute">${s.plant}</p></div>
   <div class="ip-nav"><button class="tog" data-ipn="-1" aria-label="Pulau sebelumnya">‹</button><button class="tog" data-ipn="1" aria-label="Pulau berikutnya">›</button></div></div>
@@ -132,7 +133,7 @@ function islPanel(k){const s=IK[k],e=E[k],R=LS.rote,S=LS.sabu,fu=A.FUEL[k];
  <div class="mixbar" title="Bauran energi">${['pln','sewa','pv'].map(g=>s.mix[g]>0?`<i style="flex:${s.mix[g]};background:var(${{pln:'--s1',sewa:'--s2',pv:'--s4'}[g]})"></i>`:'').join('')}</div>
  <p class="small mute" style="margin-top:4px">${['pln','sewa','pv'].filter(g=>s.mix[g]>0).map(g=>`${{pln:'PLN',sewa:'sewa',pv:'PLTS'}[g]} ${s.mix[g]<.001?'<0,1%':pc(s.mix[g],s.mix[g]<.1?1:0)}`).join(' · ')} ${e?'(Okt 2026, pengusahaan)':'(Okt 2026, logsheet)'}</p>
  <h4 style="margin-top:12px">Analisa</h4><ul class="ana">${B.map(b=>`<li>${b}</li>`).join('')}</ul>
- <div class="ip-act"><a class="btn pri" href="#sistem" data-go="sistem" data-sys="${k}">Profil sistem</a><button class="btn" data-simgo="${k}" data-sc="${sk}">Simulasikan ${sk}</button>${e?'<a class="btn" href="#biaya">Biaya BBM</a>':''}</div>`}
+ <div class="ip-act"><a class="btn pri" href="#sistem" data-go="sistem" data-sys="${k}">Profil sistem</a><button class="btn" data-simgo="${k}" data-sc="${sk}">Simulasikan ${sk}</button>${e?'<a class="btn" href="#biaya">Biaya BBM</a>':''}${window.PJ&&window.PJ[k]?'<a class="btn" href="#permintaan">Permintaan</a>':''}</div>`}
 
 function sparkProd(e){const W=320,H=64,mx=Math.max(...e.mon.map(m=>m.perDay))*1.08,bw=W/10;
  return `<div class="spark"><div class="small mute">Produksi per hari, Jan–Okt 2026 (MWh)</div><div class="chart"><svg viewBox="0 0 ${W} ${H+14}">${e.mon.map((m,i)=>{let y0=H;return ['pln','sewa','pv'].map(g=>{const h=m.g[g]/m.days/mx*H;y0-=h;return h>0?`<rect x="${i*bw+3}" y="${y0}" width="${bw-6}" height="${h}" fill="var(${{pln:'--s1',sewa:'--s2',pv:'--s4'}[g]})" data-tip="<b>${RM[i]}</b><br>${f(m.perDay/1000,1)} MWh/hari"/>`:''}).join('')}).join('')}
@@ -258,7 +259,7 @@ const REQ=[[1,'Genset','Daya keluaran netto',1,1,'ok','Data mesin Ndao, Raijua, 
  [11,'Sistem','Profil beban',1,1,'part','Per jam: Ndao Jan–Okt, Rote Sep, Sabu/Raijua/Semau Okt. Musim hujan belum ada'],
  [12,'Sistem','Profil tegangan',0,1,'no','Belum diterima'],
  [13,'Sistem','Kapasitas pemutus (breaking capacity)',0,1,'no','Belum diterima'],
- [14,'Sistem','Pertumbuhan historis',1,0,'part','Produksi bulanan Jan–Okt 2026; kWh produksi & terjual 2021–2026 masih diminta'],
+ [14,'Sistem','Pertumbuhan historis',1,0,'part','kWh terjual & pelanggan per ULP Jan 2025–Okt 2026; produksi Jan–Okt 2026. Data 2021–2024 masih diminta'],
  [15,'Sistem','Single line diagram',0,1,'ok','SLD ULP Rote Ndao 12 Jun 2026; SLD Sabu & Raijua Okt 2026']];
 const STT={ok:['tersedia','ok'],part:['sebagian','sun'],no:['belum','w']};
 

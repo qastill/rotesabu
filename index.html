@@ -41,7 +41,9 @@ nav a{flex:none;padding:8px 12px;border-radius:10px;text-decoration:none;color:v
 nav a[aria-current]{background:var(--ink);color:var(--card)}nav a:hover:not([aria-current]){color:var(--ink)}
 .tog{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;width:36px;height:36px;display:grid;place-items:center;cursor:pointer;flex:none}
 .tog svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-@media(min-width:761px){.hwrap{flex-wrap:nowrap}nav a{padding:8px 10px}}
+@media(min-width:761px){.hwrap{flex-wrap:nowrap}nav a{padding:8px 8px;font-size:14.5px}.brand b{white-space:nowrap}}
+@media(min-width:761px){.brand b{font-size:19px}.brand small{display:none}nav a{padding:7px 6px;font-size:14px}}
+@media(min-width:761px) and (max-width:1160px){.hwrap{flex-wrap:wrap}.tog{margin-left:auto}nav{order:3;flex:1 0 100%;margin-left:0}}
 @media(max-width:760px){.hwrap{gap:8px}.tog{margin-left:auto}nav{order:3;flex:1 0 100%;margin-left:-16px;padding:0 16px;width:calc(100% + 32px)}}
 /* layout */
 main{max-width:1240px;margin:0 auto;padding:20px 16px 60px}
@@ -170,6 +172,11 @@ button.opt:hover{outline-color:var(--acc)}
 .rng input{width:100%;accent-color:var(--acc)}
 code{font-size:12.5px;background:var(--soft);padding:1px 5px;border-radius:5px}
 /* ---------- dashboard ---------- */
+.pjgrid{grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr)}@media(max-width:900px){.pjgrid{grid-template-columns:1fr}}
+.pflow{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:10px}.pf-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.pf-h b{font:800 20px/1 "Sofia Sans Condensed",sans-serif}
+.pf-bar{display:flex;height:42px;border-radius:10px;overflow:hidden;background:var(--soft)}.pf-bar i{display:flex;align-items:center;width:0;transition:width 1.4s cubic-bezier(.2,.8,.2,1);font-style:normal;white-space:nowrap;overflow:hidden}
+.pflow.in .pf-bar i{width:var(--w)}.pf-sold{background:var(--sea);color:#fff;padding-left:12px;font-weight:700;font-size:14px}.pf-loss{background:repeating-linear-gradient(45deg,var(--acc) 0 6px,var(--acc2) 6px 12px);color:#fff;justify-content:center;font-weight:700;font-size:12px;transition-delay:.5s!important}
+@media(prefers-reduced-motion:reduce){.pf-bar i{transition:none}}
 #app a.btn.pri{color:#fff}
 b>span[data-n]{font:inherit!important;color:inherit!important}
 .mapwrap>.cmp{grid-column:1}.mapwrap>.ipanel{grid-column:2;grid-row:1/span 2}@media(max-width:1020px){.mapwrap>.ipanel,.mapwrap>.cmp{grid-column:1;grid-row:auto}}
@@ -292,6 +299,7 @@ table.req td{vertical-align:middle}
 <script src="peta.js"></script>
 <script src="analisis.js"></script>
 <script src="dashboard.js"></script>
+<script src="permintaan.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
